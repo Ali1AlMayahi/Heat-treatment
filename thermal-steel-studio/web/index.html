@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carnot / Carbon — Engineering Workbench</title>
+  <meta name="description" content="Carnot cycle and plain-carbon steel heat-treatment simulator with live diagrams.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0c0a'/%3E%3Crect x='4.5' y='4.5' width='23' height='23' fill='none' stroke='%23ffb800'/%3E%3Cpath d='M8 24 L24 8' stroke='%23ffb800' stroke-width='2'/%3E%3Ccircle cx='24' cy='8' r='3' fill='%23ffb800'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="27" height="27" fill="none" stroke="#ffb800"></rect>
+        <path d="M5 23 L23 5" stroke="#ffb800" stroke-width="1.5"></path>
+        <circle cx="23" cy="5" r="2.2" fill="#ffb800"></circle>
+      </svg>
+      <div class="brand-copy">
+        <h1>CARNOT / CARBON</h1>
+        <p>Thermodynamic cycle + plain-carbon steel heat-treatment simulator</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status" id="headerStatus"><i></i><span id="headerStatusText">READY</span></div>
+      <div class="tag">SI UNITS</div>
+      <button class="btn btn-primary" id="recalcAll" type="button">Recalculate all</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Workbench sections">
+    <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="carnot">
+      <span class="tab-index">01</span>
+      <span class="tab-label long">Carnot Thermodynamic Cycle</span>
+      <span class="tab-label short">Carnot Cycle</span>
+    </button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="steel">
+      <span class="tab-index">02</span>
+      <span class="tab-label long">Plain Carbon Steel &amp; Heat Treatment</span>
+      <span class="tab-label short">Steel &amp; Heat Treatment</span>
+    </button>
+  </nav>
+
+  <main>
+    <section class="panel active" id="panel-carnot" role="tabpanel">
+      <div class="workspace">
+        <aside class="card input-card">
+          <div class="card-head"><span class="tick"></span><h2>Cycle inputs</h2><span class="head-meta">12 PARAMETERS</span></div>
+          <div class="input-body">
+            <div class="fields">
+              <div class="field">
+                <label for="unit">Temperature unit</label>
+                <select id="unit">
+                  <option value="K">Kelvin (K)</option>
+                  <option value="C">Celsius (°C)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hotTemp" id="hotTempLabel">High reservoir T_H [K]</label>
+                <input id="hotTemp" type="number" value="800" step="5" min="1" max="5000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="coldTemp" id="coldTempLabel">Low reservoir T_C [K]</label>
+                <input id="coldTemp" type="number" value="300" step="5" min="1" max="5000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="volume1">Minimum volume V₁ [m³]</label>
+                <input id="volume1" type="number" value="0.05" step="0.005" min="0.000001" max="1000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="volume2">Expansion volume V₂ [m³]</label>
+                <input id="volume2" type="number" value="0.1" step="0.005" min="0.000002" max="1000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="pressure1">Initial pressure P₁ [kPa]</label>
+                <input id="pressure1" type="number" value="229.6" step="5" min="0.001" max="100000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="gas">Working gas</label>
+                <select id="gas">
+                  <option value="Air" selected>Air</option>
+                  <option value="Helium">Helium</option>
+                  <option value="Nitrogen">Nitrogen</option>
+                  <option value="Argon">Argon</option>
+                  <option value="Custom">Custom</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="gamma">Specific-heat ratio γ</label>
+                <input id="gamma" type="number" value="1.4" step="0.01" min="1.001" max="2" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="gasConstant">Gas constant R [kJ/kg·K]</label>
+                <input id="gasConstant" type="number" value="0.287" step="0.01" min="0.001" max="10" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="mass">Working mass m [kg]</label>
+                <input id="mass" type="number" value="0.05" step="0.01" min="0.000001" max="10000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="cycleRate">Cycle rate [cycles/min]</label>
+                <input id="cycleRate" type="number" value="600" step="10" min="0.01" max="100000" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="carnotDiagram">Diagram view</label>
+                <select id="carnotDiagram">
+                  <option value="pv" selected>P–V diagram</option>
+                  <option value="ts">T–S diagram</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-note">P₁ and m are linked by P₁V₁ = mRT₁. Selecting a gas fills γ and R; editing either value switches the gas to Custom.</p>
+            <div class="button-row">
+              <button class="btn btn-primary" id="carnotCalculate" type="button">Calculate cycle</button>
+              <button class="btn btn-secondary" id="carnotReset" type="button">Reset</button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="card plot-card">
+          <div class="card-head"><span class="tick"></span><h2>Cycle plot</h2><span class="head-meta" id="carnotModeTag">P–V</span></div>
+          <div class="canvas-wrap">
+            <canvas id="carnotCanvas" aria-label="Carnot cycle diagram">Carnot cycle diagram</canvas>
+          </div>
+          <div class="canvas-hint" id="carnotHint">Hover a process line to inspect its local coordinates.</div>
+        </section>
+
+        <aside class="outputs">
+          <div class="metric-grid">
+            <div class="metric">
+              <span class="metric-caption">Thermal efficiency</span>
+              <span class="metric-unit" id="carnotEffUnit">%</span>
+              <strong class="metric-value accent" id="carnotEffValue">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-caption">Net work</span>
+              <span class="metric-unit" id="carnotWorkUnit">kJ</span>
+              <strong class="metric-value" id="carnotWorkValue">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-caption">Power</span>
+              <span class="metric-unit" id="carnotPowerUnit">kW</span>
+              <strong class="metric-value" id="carnotPowerValue">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-caption">MEP</span>
+              <span class="metric-unit" id="carnotMepUnit">kPa</span>
+              <strong class="metric-value" id="carnotMepValue">—</strong>
+            </div>
+          </div>
+
+          <section class="card table-card grow">
+            <div class="card-head"><span class="tick"></span><h2>Cycle performance</h2><span class="head-meta">LIVE</span></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th class="q">QUANTITY</th><th class="v">VALUE</th></tr></thead>
+                <tbody id="carnotPerformanceBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card table-card states">
+            <div class="card-head"><span class="tick"></span><h2>State points</h2><span class="head-meta">1—4</span></div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="st">ST</th>
+                    <th>T [K]</th>
+                    <th>P [kPa]</th>
+                    <th>V [m³]</th>
+                    <th>S−S₁ [kJ/K]</th>
+                  </tr>
+                </thead>
+                <tbody id="carnotStatesBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-steel" role="tabpanel">
+      <div class="workspace">
+        <aside class="card input-card">
+          <div class="card-head"><span class="tick"></span><h2>Steel &amp; treatment inputs</h2><span class="head-meta">10 PARAMETERS</span></div>
+          <div class="input-body">
+            <div class="fields">
+              <div class="field">
+                <label for="carbon">Carbon content [wt% C]</label>
+                <input id="carbon" type="number" value="0.45" step="0.01" min="0.01" max="6.67" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="targetTemp">Target temperature [°C]</label>
+                <input id="targetTemp" type="number" value="850" step="5" min="20" max="1600" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="process">Heat treatment</label>
+                <select id="process">
+                  <option value="Equilibrium">Equilibrium (none)</option>
+                  <option value="FullAnnealing">Full annealing</option>
+                  <option value="ProcessAnnealing">Process annealing</option>
+                  <option value="Spheroidizing">Spheroidizing</option>
+                  <option value="Normalizing" selected>Normalizing</option>
+                  <option value="Hardening">Hardening</option>
+                  <option value="Tempering">Tempering</option>
+                  <option value="Nitriding">Nitriding</option>
+                  <option value="Carburising">Carburising</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="medium">Cooling medium</label>
+                <select id="medium">
+                  <option value="Furnace">Furnace</option>
+                  <option value="StillAir" selected>Still air</option>
+                  <option value="Oil">Oil</option>
+                  <option value="Water">Water</option>
+                  <option value="Brine">Brine</option>
+                  <option value="MoltenSalt">Molten salt</option>
+                  <option value="AmmoniaGas">Ammonia gas</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hold">Holding time [min]</label>
+                <input id="hold" type="number" value="45" step="5" min="1" max="600" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="temper" id="temperLabel">Tempering temperature [°C]</label>
+                <input id="temper" type="number" value="400" step="10" min="20" max="700" inputmode="decimal" disabled>
+              </div>
+              <div class="field">
+                <label for="thickness">Section thickness [mm]</label>
+                <input id="thickness" type="number" value="25" step="1" min="0.5" max="500" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="prior">Prior condition</label>
+                <select id="prior">
+                  <option value="ColdWorked">Cold worked</option>
+                  <option value="HotRolled" selected>Hot rolled</option>
+                  <option value="Cast">Cast</option>
+                  <option value="Quenched">Quenched</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="preset">Application preset</label>
+                <select id="preset">
+                  <option value="Custom" selected>Custom</option>
+                  <option value="Gears">Gears</option>
+                  <option value="CuttingTools">Cutting tools</option>
+                  <option value="Shafts">Shafts</option>
+                  <option value="BoltsAndWires">Bolts and wires</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="steelDiagram">Diagram view</label>
+                <select id="steelDiagram">
+                  <option value="phase" selected>Fe–Fe₃C phase</option>
+                  <option value="cycle">T–t cycle</option>
+                </select>
+              </div>
+            </div>
+            <p class="field-note">A1 = 723 °C. A3/Acm and ratings follow simplified plain-carbon Fe–Fe₃C rules. Presets fill a typical composition and treatment; manual edits return the preset to Custom.</p>
+            <div class="button-row">
+              <button class="btn btn-primary" id="steelCalculate" type="button">Calculate treatment</button>
+              <button class="btn btn-secondary" id="steelReset" type="button">Reset</button>
+            </div>
+          </div>
+        </aside>
+
+        <section class="card plot-card">
+          <div class="card-head"><span class="tick"></span><h2>Metallurgical diagram</h2><span class="head-meta" id="steelModeTag">Fe–Fe₃C</span></div>
+          <div class="canvas-wrap">
+            <canvas id="steelCanvas" aria-label="Steel phase diagram or heat-treatment cycle">Steel diagram</canvas>
+          </div>
+          <div class="canvas-hint" id="steelHint">The marker tracks the current composition and temperature.</div>
+        </section>
+
+        <aside class="outputs steel-outputs">
+          <div class="metric-grid">
+            <div class="metric">
+              <span class="metric-caption">Alloy class</span>
+              <span class="metric-unit" id="steelAlloyUnit">wt% C</span>
+              <strong class="metric-value" id="steelAlloyValue">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-caption">AISI / SAE</span>
+              <span class="metric-unit" id="steelGradeUnit">approx.</span>
+              <strong class="metric-value" id="steelGradeValue">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-caption">Recommended</span>
+              <span class="metric-unit" id="steelRangeUnit">°C</span>
+              <strong class="metric-value accent" id="steelRangeValue">—</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-caption">Hardness</span>
+              <span class="metric-unit" id="steelHardnessUnit">class</span>
+              <strong class="metric-value" id="steelHardnessValue">—</strong>
+            </div>
+          </div>
+
+          <section class="card table-card grow">
+            <div class="card-head"><span class="tick"></span><h2>Metallurgical assessment</h2><span class="head-meta">LIVE</span></div>
+            <div class="table-scroll">
+              <table class="assessment">
+                <thead><tr><th class="q">QUANTITY</th><th class="v">VALUE</th></tr></thead>
+                <tbody id="steelAssessmentBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card notes-card">
+            <div class="card-head"><span class="tick"></span><h2>Applications &amp; metallurgy notes</h2></div>
+            <div class="notes-body" id="steelNotes"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="footerLeft">Calculations update live. P₁ and m stay linked by the ideal-gas relation.</span>
+    <span id="footerRight">INDICATIVE OUTPUTS · VERIFY AGAINST DESIGN DATA</span>
+  </footer>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
